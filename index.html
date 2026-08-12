@@ -3,6 +3,58 @@
 <head>
   <meta charset="utf-8">
   <title>Church Planter Checklist</title>
+
+  <!-- ─── Firebase auth guard: redirects signed-out visitors to login.html ─── -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signOut }
+      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    /* ▼▼▼  PASTE THE SAME FIREBASE WEB CONFIG AS login.html  ▼▼▼ */
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2xvJTqdSt9Qx5YmFfppzGBwU_jIkEeE8",
+      authDomain: "planter-checklist.firebaseapp.com",
+      projectId: "planter-checklist",
+      storageBucket: "planter-checklist.firebasestorage.app",
+      messagingSenderId: "912066553526",
+      appId: "1:912066553526:web:bd42c799c152d5b12d2817"
+    };
+    /* ▲▲▲  END CONFIG  ▲▲▲ */
+    const LOGIN_PAGE = "login.html";
+
+    if (String(firebaseConfig.apiKey).startsWith("PASTE")) {
+      console.warn("[auth-guard] Firebase not configured — checklist is UNPROTECTED until you paste your config.");
+    } else {
+      const auth = getAuth(initializeApp(firebaseConfig));
+      await setPersistence(auth, browserLocalPersistence);
+      onAuthStateChanged(auth, (user) => {
+        if (!user) { location.replace(LOGIN_PAGE); return; }
+        // Ensure a sign-out button survives the bundler's document swap.
+        const ensureBtn = () => {
+          if (document.getElementById("__auth_bar")) return;
+          const bar = document.createElement("div");
+          bar.id = "__auth_bar";
+          bar.style.cssText = "position:fixed;top:14px;right:14px;z-index:100000;display:flex;gap:8px";
+          const base = "font:600 12px/1 'Montserrat',-apple-system,sans-serif;letter-spacing:.02em;padding:9px 14px;border-radius:9px;cursor:pointer;box-shadow:0 2px 8px rgba(15,55,66,.15);text-decoration:none;display:inline-flex;align-items:center";
+          const res = document.createElement("a");
+          res.href = "resources.html";
+          res.textContent = "Resources";
+          res.style.cssText = base + ";border:1.5px solid #005f7b;background:#005f7b;color:#fff";
+          const b = document.createElement("button");
+          b.textContent = "Sign out";
+          b.style.cssText = base + ";border:1.5px solid #d8ccb4;background:#fff;color:#0f3742";
+          b.onmouseenter = () => { b.style.borderColor = "#005f7b"; b.style.color = "#005f7b"; };
+          b.onmouseleave = () => { b.style.borderColor = "#d8ccb4"; b.style.color = "#0f3742"; };
+          b.onclick = async () => { await signOut(auth); location.replace(LOGIN_PAGE); };
+          bar.appendChild(res); bar.appendChild(b);
+          (document.body || document.documentElement).appendChild(bar);
+        };
+        const iv = setInterval(ensureBtn, 300);
+        setTimeout(() => clearInterval(iv), 6000);
+        addEventListener("load", ensureBtn);
+      });
+    }
+  </script>
   <meta name="description" content="An interactive church planting checklist built on the Five Capitals — Spiritual, Relational, Intellectual, Physical, and Financial — from pre-launch through the first year.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Harvest Partnership">
